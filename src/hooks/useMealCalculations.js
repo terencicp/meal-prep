@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { MEAL_NAMES } from "../data/constants";
+import { getMealNames } from "../data/meals";
 
 export function useMealCalculations({
   meals,
@@ -9,7 +9,7 @@ export function useMealCalculations({
 }) {
   const mealTotals = useMemo(() => {
     const totals = {};
-    MEAL_NAMES.forEach((meal) => {
+    getMealNames(meals).forEach((meal) => {
       totals[meal] = { kCal: 0, carbs: 0, fats: 0, protein: 0 };
       foodGroups.forEach((food) => {
         const grams = meals[meal]?.[food.id] || 0;

@@ -4,7 +4,7 @@ PrepMaster is a simple meal planning app focused on calorie awareness.
 
 It helps you:
 
-- Plan portions for breakfast, lunch, and dinner
+- Plan portions for each meal of the day: three by default, or anywhere from one to six
 - See daily calories and macro totals while you plan
 - Set a calorie goal to avoid eating too little or too much
 - Follow your plan at each meal in a clean checklist view
@@ -16,7 +16,7 @@ It helps you:
 
 The app ships with predefined food groups, and you can add your own. You choose grams for each food group in each meal, and the app calculates calories and macros per meal and daily totals. The planner and settings are saved locally by default, and can sync with Google after logging in.
 
-Hover along the left edge of a meal, between foods, to reveal a subtle split icon. Click it to add or remove a full-width divider and group foods you serve together on the plate. The icons also appear on keyboard focus and stay faintly visible on touch screens. Dividers are shared across breakfast, lunch, and dinner: changing one meal updates all three. They appear in the Eat checklist and save with the plan (including when duplicated). Existing dividers from individual meals are combined into the shared list.
+Hover along the left edge of a meal, between foods, to reveal a subtle split icon. Click it to add or remove a full-width divider and group foods you serve together on the plate. The icons also appear on keyboard focus and stay faintly visible on touch screens. Dividers are shared across every meal in the plan: changing one meal updates them all. They appear in the Eat checklist and save with the plan (including when duplicated). Existing dividers from individual meals are combined into the shared list.
 
 In Eat, foods within a plate group have no lines between them. A single divider separates each group.
 
@@ -47,8 +47,10 @@ Hiding or deleting a group that still has grams in a meal clears those grams, so
 The `Meal plans` button, next to `Food groups`, lists every plan on your account. Each one holds its own meals, food groups, calorie goal and prep days, and can carry a short description.
 
 - **New plan** starts clean: the predefined food groups, 0 g everywhere, and the default calorie goal.
+- **Meals per day** starts at 3 and can be set from 1 to 6 when you create, duplicate or edit a plan. Extra meals are called Meal 4, Meal 5 and Meal 6 until you name them. Lowering the number removes the last meals and their grams.
+- **Meal names** can be changed in the same form. Leave one blank to go back to its default name.
 - **Duplicate plan** copies the plan you are on, food groups and grams included, so you can vary one thing without rebuilding the rest.
-- Tap a plan to switch to it, or the pencil to rename it, edit its description, or delete it.
+- Tap a plan to switch to it, or the pencil to rename it, edit its description, change the number of meals and their names, or delete it.
 
 The first time you sign in, the plan you have been building locally is saved as your first meal plan.
 
@@ -65,6 +67,7 @@ Then, set grams for each food group in:
 - Breakfast
 - Lunch
 - Dinner
+- Any extra meals your plan has
 
 As you edit grams, PrepMaster recalculates calories, carbs, fats, and protein in real time.
 

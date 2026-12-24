@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { SeparatorHorizontal } from "lucide-react";
-import { MEAL_NAMES } from "../data/constants";
+import { getMealLabel, getMealNames } from "../data/meals";
 
 const bottomButtonClass =
   "flex-1 basis-0 min-w-0 px-1 sm:px-3 py-2 border-4 border-black text-black text-[11px] sm:text-sm font-black uppercase tracking-wide whitespace-nowrap shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.75 active:translate-y-0.75 active:shadow-none transition-all";
@@ -49,6 +49,8 @@ export default function PlannerTab({
   onSignOut,
 }) {
   const [brokenProfileImageUrl, setBrokenProfileImageUrl] = useState(null);
+
+  const mealNames = getMealNames(meals);
 
   const handleSelectInputContent = (event) => {
     // Delay selection slightly so mobile browsers finish placing focus first.
@@ -192,8 +194,15 @@ export default function PlannerTab({
         </div>
       </div>
 
-      <div className='grid grid-cols-1 md:grid-cols-3 gap-6 w-full'>
-        {MEAL_NAMES.map((meal) => {
+      <div
+        className={`grid grid-cols-1 gap-6 w-full ${
+          { 1: "", 2: "md:grid-cols-2", 4: "md:grid-cols-2" }[
+            mealNames.length
+          ] ?? "md:grid-cols-3"
+        }`}
+      >
+        {mealNames.map((meal) => {
+          const label = getMealLabel(meals, meal);
           const mealCarbs = Math.max(0, mealTotals[meal].carbs);
           const mealFats = Math.max(0, mealTotals[meal].fats);
           const mealProtein = Math.max(0, mealTotals[meal].protein);
@@ -202,13 +211,13 @@ export default function PlannerTab({
           return (
             <div
               key={meal}
-              aria-label={`${meal} meal`}
+              aria-label={`${label} meal`}
               className='bg-white border-4 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] flex flex-col'
             >
               <div className='border-b-4 border-black px-4 py-4 bg-[#FFD600]'>
                 <div className='mb-1'>
-                  <h3 className='font-black text-2xl md:text-2xl uppercase tracking-wide'>
-                    {meal}
+                  <h3 className='font-black text-2xl md:text-2xl uppercase tracking-wide break-words'>
+                    {label}
                   </h3>
                 </div>
 
@@ -251,7 +260,7 @@ export default function PlannerTab({
                             type='button'
                             disabled={!canEditMealDividers}
                             onClick={() => onToggleMealDivider(food.id)}
-                            aria-label={`${hasDivider ? "Remove" : "Add"} divider before ${food.name} in ${meal}`}
+                            aria-label={`${hasDivider ? "Remove" : "Add"} divider before ${food.name} in ${label}`}
                             aria-pressed={hasDivider}
                             title={!canEditMealDividers ? "Loading your meal plan…" : hasDivider ? "Remove split" : "Split foods"}
                             className='meal-split-control absolute z-10 left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center cursor-pointer focus-visible:outline-none'
@@ -275,7 +284,7 @@ export default function PlannerTab({
                             min='0'
                             step='5'
                             value={grams}
-                            aria-label={`${food.name} grams in ${meal}`}
+                            aria-label={`${food.name} grams in ${label}`}
                             onChange={(e) =>
                               handleGramsChange(meal, food.id, e.target.value)
                             }

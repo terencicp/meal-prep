@@ -1,11 +1,22 @@
 import React, { useMemo, useState } from "react";
-import { Pencil, X } from "lucide-react";
+import { Minus, Pencil, Plus, X } from "lucide-react";
 import {
+  MAX_MEAL_COUNT,
+  MEAL_LABEL_MAX_LENGTH,
+  MEAL_NAMES,
   PLAN_DESCRIPTION_MAX_LENGTH,
   PLAN_NAME_MAX_LENGTH,
 } from "../data/constants";
+import { getMealLabel, getMealNames, getMealsLostByResize } from "../data/meals";
 
-const EMPTY_DRAFT = { name: "", description: "" };
+// A null meal count or a missing label means "unchanged" from the plan the form
+// starts from.
+const EMPTY_DRAFT = {
+  name: "",
+  description: "",
+  mealCount: null,
+  mealLabels: {},
+};
 
 const inputClass =
   "w-full px-3 py-2.5 border-4 border-black bg-white text-sm md:text-base font-bold text-black placeholder:text-slate-500 focus:outline-none focus:bg-[#FFD600]";
@@ -13,6 +24,8 @@ const labelClass =
   "block text-xs font-black uppercase tracking-wide text-black mb-1.5";
 const formButtonClass =
   "flex-1 px-4 py-2.5 border-4 border-black text-sm font-black uppercase tracking-wide";
+const stepperButtonClass =
+  "w-12 flex items-center justify-center bg-white text-black hover:bg-[#FFD600] disabled:opacity-30 disabled:hover:bg-white disabled:cursor-not-allowed";
 const listButtonClass =
   "px-4 py-2.5 border-4 border-black bg-black text-white text-sm font-black uppercase tracking-wide transition-transform hover:translate-x-px hover:translate-y-px disabled:opacity-60 disabled:cursor-not-allowed";
 
@@ -33,6 +46,7 @@ export default function MealPlansModal({
   canClose,
   onClose,
   mealPlans,
+  currentMeals,
   activePlanId,
   isPlansLoading,
   isInitialPlanSetupRequired,
@@ -64,6 +78,17 @@ export default function MealPlansModal({
   const activePlan = mealPlans.find((plan) => plan.id === activePlanId) || null;
   const formMode = isInitialPlanSetupRequired ? "current" : mode;
   const isFormOpen = Boolean(formMode);
+  const baseMeals = {
+    current: currentMeals,
+    duplicate: activePlan?.meals,
+    edit: mealPlans.find((plan) => plan.id === editingId)?.meals,
+  }[formMode];
+  const mealCount = draft.mealCount ?? getMealNames(baseMeals).length;
+  const lostMeals = getMealsLostByResize(baseMeals, mealCount).map(
+    (mealName) => getMealLabel(baseMeals, mealName),
+  );
+  const setMealCount = (nextCount) =>
+    setDraft((prev) => ({ ...prev, mealCount: nextCount }));
   const nameError = draft.name.trim() ? null : "Required";
 
   const closeForm = () => {
@@ -92,6 +117,8 @@ export default function MealPlansModal({
         ? {
             name: `Copy of ${activePlan.name}`.slice(0, PLAN_NAME_MAX_LENGTH),
             description: activePlan.description || "",
+            mealCount: null,
+            mealLabels: {},
           }
         : EMPTY_DRAFT,
     );
@@ -102,7 +129,12 @@ export default function MealPlansModal({
     setIsConfirmingDelete(false);
     setEditingId(plan.id);
     setShowErrors(false);
-    setDraft({ name: plan.name, description: plan.description || "" });
+    setDraft({
+      name: plan.name,
+      description: plan.description || "",
+      mealCount: null,
+      mealLabels: {},
+    });
     setMode("edit");
   };
 
@@ -117,6 +149,8 @@ export default function MealPlansModal({
     const details = {
       name: draft.name.trim(),
       description: draft.description.trim(),
+      mealCount,
+      mealLabels: draft.mealLabels,
     };
 
     if (formMode === "edit") {
@@ -262,7 +296,7 @@ export default function MealPlansModal({
         )}
 
         {isFormOpen && (
-          <div className='px-4 py-4 sm:px-6 sm:py-5 bg-white'>
+          <div className='max-h-[75dvh] overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 bg-white'>
             <form className='space-y-3' onSubmit={handleSubmit}>
               <div>
                 <label className={labelClass} htmlFor='meal-plan-name'>
@@ -303,6 +337,73 @@ export default function MealPlansModal({
                   className={inputClass}
                 />
               </div>
+
+              <div role='group' aria-labelledby='meal-plan-meals-label'>
+                <span id='meal-plan-meals-label' className={labelClass}>
+                  Meals per day
+                </span>
+                <div className='inline-flex border-4 border-black'>
+                  <button
+                    type='button'
+                    onClick={() => setMealCount(mealCount - 1)}
+                    disabled={mealCount <= 1}
+                    aria-label='Remove a meal'
+                    className={stepperButtonClass}
+                  >
+                    <Minus className='w-5 h-5' strokeWidth={3} />
+                  </button>
+                  <span
+                    aria-live='polite'
+                    className='w-14 py-2.5 border-x-4 border-black text-center text-sm md:text-base font-black text-black'
+                  >
+                    {mealCount}
+                  </span>
+                  <button
+                    type='button'
+                    onClick={() => setMealCount(mealCount + 1)}
+                    disabled={mealCount >= MAX_MEAL_COUNT}
+                    aria-label='Add a meal'
+                    className={stepperButtonClass}
+                  >
+                    <Plus className='w-5 h-5' strokeWidth={3} />
+                  </button>
+                </div>
+                {lostMeals.length > 0 && (
+                  <p className='mt-1.5 text-xs md:text-sm font-bold text-black'>
+                    {formMode === "duplicate"
+                      ? `The copy won't include the foods in ${lostMeals.join(", ")}.`
+                      : `Saving removes the foods in ${lostMeals.join(", ")}.`}
+                  </p>
+                )}
+              </div>
+
+              <fieldset>
+                <legend className={labelClass}>Meal names</legend>
+                <div className='grid grid-cols-2 sm:grid-cols-3 gap-2'>
+                  {MEAL_NAMES.slice(0, mealCount).map((mealName) => (
+                    <input
+                      key={mealName}
+                      value={
+                        draft.mealLabels[mealName] ??
+                        getMealLabel(baseMeals, mealName)
+                      }
+                      onChange={(event) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          mealLabels: {
+                            ...prev.mealLabels,
+                            [mealName]: event.target.value,
+                          },
+                        }))
+                      }
+                      aria-label={`Name of ${mealName}`}
+                      placeholder={mealName}
+                      maxLength={MEAL_LABEL_MAX_LENGTH}
+                      className={inputClass}
+                    />
+                  ))}
+                </div>
+              </fieldset>
 
               {isConfirmingDelete && (
                 <p className='text-xs md:text-sm font-bold text-black'>

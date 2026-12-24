@@ -6,9 +6,9 @@ import {
   RefreshCw,
   ArrowRight,
 } from "lucide-react";
-import { MEAL_NAMES } from "../data/constants";
 import { buildFoodGroupMap } from "../data/foodGroups";
 import { getMealGroupByFood } from "../data/mealDividers";
+import { getMealLabel, getMealNames } from "../data/meals";
 
 export default function EatTab({
   meals,
@@ -46,6 +46,7 @@ export default function EatTab({
     sub.sourceIds.forEach((id) => sourceIdsInSubs.add(id));
   });
 
+  const mealNames = getMealNames(meals);
   const mealFoods = meals[mealToEat] || {};
   const groupByFood = getMealGroupByFood(foodGroups, mealDividers);
   const displayRows = [];
@@ -114,26 +115,32 @@ export default function EatTab({
     <div className='w-full max-w-116 mx-auto px-3 sm:px-0'>
       <div className='bg-white border-4 border-black shadow-[7px_7px_0px_0px_rgba(0,0,0,1)] overflow-hidden'>
         <div className='bg-[#FFD600] px-3 py-4 border-b-4 border-black'>
-          <div className='grid grid-cols-3 gap-2'>
-            {MEAL_NAMES.map((meal) => (
+          <div
+            className={`grid gap-2 ${
+              { 1: "grid-cols-1", 2: "grid-cols-2", 4: "grid-cols-2" }[
+                mealNames.length
+              ] || "grid-cols-3"
+            }`}
+          >
+            {mealNames.map((meal) => (
               <button
                 key={meal}
                 onClick={() => {
                   setMealToEat(meal);
                 }}
-                className={`min-w-0 px-2 py-2 sm:py-3 border-4 border-black text-base sm:text-lg font-black uppercase tracking-wide transition-colors text-center whitespace-nowrap ${
+                className={`min-w-0 px-2 py-2 sm:py-3 border-4 border-black text-base sm:text-lg font-black uppercase tracking-wide transition-colors text-center truncate ${
                   mealToEat === meal
                     ? "bg-black text-white"
                     : "bg-white text-black hover:bg-[#FFF176]"
                 }`}
               >
-                {meal.toLowerCase() === "breakfast" ? (
+                {getMealLabel(meals, meal) === "Breakfast" ? (
                   <>
                     <span className='sm:hidden'>BREAK</span>
                     <span className='hidden sm:inline'>{meal}</span>
                   </>
                 ) : (
-                  meal
+                  getMealLabel(meals, meal)
                 )}
               </button>
             ))}
@@ -144,7 +151,7 @@ export default function EatTab({
             <div className='px-6 py-10 text-center text-black'>
               <Utensils className='w-12 h-12 mx-auto mb-3 text-black' />
               <p className='font-bold uppercase tracking-wide text-sm'>
-                No ingredients planned for {mealToEat.toLowerCase()}.
+                No ingredients planned for {getMealLabel(meals, mealToEat).toLowerCase()}.
               </p>
             </div>
           ) : (

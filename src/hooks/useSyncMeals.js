@@ -15,13 +15,13 @@ import {
 import { db, loadFirebaseAuth } from "../firebase";
 import {
   DEFAULT_CALORIE_GOAL,
+  DEFAULT_MEAL_COUNT,
   DEFAULT_PREP_DAYS,
   INITIAL_MEALS,
   LOCAL_STORAGE_AUTH_ACTIVE_KEY,
   LOCAL_STORAGE_FOOD_GROUPS_KEY,
   LOCAL_STORAGE_MEALS_KEY,
   LOCAL_STORAGE_SETTINGS_KEY,
-  MEAL_NAMES,
   PLAN_DESCRIPTION_MAX_LENGTH,
   PLAN_NAME_MAX_LENGTH,
 } from "../data/constants";
@@ -45,11 +45,9 @@ import {
   queueDividerSave,
   restoreMealDividers,
 } from "../data/mealDividerSaves";
+import { haveSameMealNames, resizeMeals } from "../data/meals";
 
-const EMPTY_MEALS = MEAL_NAMES.reduce(
-  (acc, mealName) => ({ ...acc, [mealName]: {} }),
-  {},
-);
+const EMPTY_MEALS = resizeMeals({}, DEFAULT_MEAL_COUNT);
 
 function normalizePositiveNumber(value, fallback) {
   return typeof value === "number" && Number.isFinite(value) && value > 0
@@ -788,7 +786,13 @@ export function useSyncMeals() {
     };
   };
 
-  const createMealPlan = async ({ name, description, mode } = {}) => {
+  const createMealPlan = async ({
+    name,
+    description,
+    mealCount,
+    mealLabels,
+    mode,
+  } = {}) => {
     if (!db || !user?.uid) {
       return null;
     }
@@ -796,6 +800,9 @@ export function useSyncMeals() {
     const normalizedName = normalizePlanName(name);
     const normalizedDescription = normalizePlanDescription(description);
     const source = buildPlanSource(mode);
+    if (mealCount) {
+      source.meals = resizeMeals(source.meals, mealCount, mealLabels);
+    }
     const now = new Date();
     const totalKcal = calculatePlanCalories(
       source.meals,
@@ -868,7 +875,10 @@ export function useSyncMeals() {
     }
   };
 
-  const updateMealPlanDetails = async (planId, { name, description }) => {
+  const updateMealPlanDetails = async (
+    planId,
+    { name, description, mealCount, mealLabels },
+  ) => {
     if (!db || !user?.uid) {
       return;
     }
@@ -877,6 +887,24 @@ export function useSyncMeals() {
       name: normalizePlanName(name),
       description: normalizePlanDescription(description),
     };
+
+    // Meals are only rewritten when their number or names change, so renaming a
+    // plan never touches its grams.
+    const plan = mealPlans.find(({ id }) => id === planId);
+    const nextMeals =
+      plan && mealCount && resizeMeals(plan.meals, mealCount, mealLabels);
+    if (nextMeals && !haveSameMealNames(plan.meals, nextMeals)) {
+      nextDetails.meals = nextMeals;
+      nextDetails.totalKcal = calculatePlanCalories(
+        nextDetails.meals,
+        resolveVisibleFoodGroups(plan.catalog),
+      );
+
+      if (planId === activePlanId) {
+        setMeals(nextDetails.meals);
+        persistMealsToLocalStorage(nextDetails.meals);
+      }
+    }
 
     setMealPlans((prevPlans) =>
       prevPlans

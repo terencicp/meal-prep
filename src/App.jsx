@@ -15,6 +15,7 @@ import {
   LOCAL_STORAGE_MEALS_KEY,
   LOCAL_STORAGE_SETTINGS_KEY,
 } from "./data/constants";
+import { getMealLabel, getMealNames } from "./data/meals";
 import Header from "./components/Header";
 import EatTab from "./components/EatTab";
 import PlannerTab from "./components/PlannerTab";
@@ -293,7 +294,12 @@ export default function App() {
     trackerHistory,
   } = useSyncTracker();
   const initialPrepStateRef = useRef(loadPrepStateFromLocalStorage());
-  const [mealToEat, setMealToEat] = useState(getDefaultMealByLocalHour);
+  const [selectedMeal, setMealToEat] = useState(getDefaultMealByLocalHour);
+  // The plan may have fewer meals than the one selected; fall back to its last.
+  const mealNames = getMealNames(meals);
+  const mealToEat = mealNames.includes(selectedMeal)
+    ? selectedMeal
+    : mealNames[mealNames.length - 1];
   const [checkedItemsByMeal, setCheckedItemsByMeal] = useState(
     initialPrepStateRef.current.checkedItemsByMeal,
   );
@@ -859,6 +865,7 @@ export default function App() {
         canClose
         onClose={closeMealPlansModal}
         mealPlans={mealPlans}
+        currentMeals={meals}
         activePlanId={activePlanId}
         isPlansLoading={isPlansLoading}
         isInitialPlanSetupRequired={isInitialPlanSetupRequired}
@@ -882,7 +889,7 @@ export default function App() {
 
       <SubstitutionsModal
         isOpen={isSubstitutionModalOpen}
-        mealName={modalMealName}
+        mealName={modalMealName && getMealLabel(meals, modalMealName)}
         foodGroups={allFoodGroups}
         sources={modalSelectionInfo.sources}
         restoreInfo={modalSelectionInfo.restoreInfo}

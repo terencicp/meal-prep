@@ -131,7 +131,18 @@ export const FOOD_GROUPS = [
   },
 ];
 
-export const MEAL_NAMES = ["Breakfast", "Lunch", "Dinner"];
+// Every meal a plan can have, in order. A plan uses the first few of them.
+export const MEAL_NAMES = [
+  "Breakfast",
+  "Lunch",
+  "Dinner",
+  "Meal 4",
+  "Meal 5",
+  "Meal 6",
+];
+export const DEFAULT_MEAL_COUNT = 3;
+export const MAX_MEAL_COUNT = MEAL_NAMES.length;
+export const MEAL_LABEL_MAX_LENGTH = 20;
 export const LOCAL_STORAGE_MEALS_KEY = "mealPlannerMeals";
 export const LOCAL_STORAGE_SETTINGS_KEY = "mealPlannerSettings";
 export const LOCAL_STORAGE_AUTH_ACTIVE_KEY = "mealPlannerAuthActive";
