@@ -22,6 +22,18 @@ In Eat, foods within a plate group have no lines between them. A single divider 
 
 Signed-in divider edits are saved locally for the specific account and plan until the account save succeeds. If a save fails, reopening keeps those edits and retries; reconnecting, returning to the app, or the Retry button also retries. A message appears when account syncing fails.
 
+### Firestore rules
+
+The account sync rules are in [`firestore.rules`](firestore.rules), with the deployment path configured in `firebase.json`. Meal plans store shared dividers in the optional `mealDividers` list (up to 60 entries). Rules that omit this field from the meal plan's allowed fields reject divider saves, new plans, and duplicates.
+
+Publish the rules file in Firebase Console under **Firestore Database → Rules**, or use the Firebase CLI:
+
+```sh
+firebase deploy --only firestore:rules --project YOUR_FIREBASE_PROJECT_ID
+```
+
+Use the same project ID as `VITE_FIREBASE_PROJECT_ID`. Updating or deploying the web app alone does not publish Firestore rules. After publishing, use **Retry** in the planner to sync pending divider edits.
+
 ## Food groups
 
 1. Seeds (like rice, oats, lentils, chickpeas, etc.)

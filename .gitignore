@@ -74,5 +74,4 @@ hosting/.cache
 
 # ⚠️ Note: See the heads-up below regarding the following files:
 .firebaserc
-/firebase.json
 /functions/package-lock.json
