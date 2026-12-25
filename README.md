@@ -91,3 +91,7 @@ The `Eat` tab opens on the current meal, based on the times in your plan, and yo
 ### 4) Shop
 
 In the `Shop` tab, choose how many days you are shopping for to get a list of how much to buy per food group. The amounts are raw weights, so they are also what to cook: dry grains before they swell, vegetables before peel and trim come off. It also includes a price tracker to help you find the best deals by comparing the estimated total cost across different stores.
+
+## Deployment
+
+The app is live at <https://meal-preparation.vercel.app/>. Vercel deploys it automatically from GitHub: every push to `main` goes to production, and pushes to other branches get a preview deployment. Firestore rules are not part of this and are [published separately](#firestore-rules).
