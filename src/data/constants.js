@@ -140,6 +140,15 @@ export const MEAL_NAMES = [
   "Meal 5",
   "Meal 6",
 ];
+// When each meal is eaten, as local 24-hour "HH:MM", until a plan sets its own.
+export const DEFAULT_MEAL_TIMES = {
+  Breakfast: "08:00",
+  Lunch: "13:00",
+  Dinner: "19:00",
+  "Meal 4": "21:00",
+  "Meal 5": "22:00",
+  "Meal 6": "23:00",
+};
 export const DEFAULT_MEAL_COUNT = 3;
 export const MAX_MEAL_COUNT = MEAL_NAMES.length;
 export const MEAL_LABEL_MAX_LENGTH = 20;

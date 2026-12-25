@@ -61,8 +61,9 @@ The `Meal plans` button, next to `Food groups`, lists every plan on your account
 - **New plan** starts clean: the predefined food groups, 0 g everywhere, and the default calorie goal.
 - **Meals per day** starts at 3 and can be set from 1 to 6 when you create, duplicate or edit a plan. Extra meals are called Meal 4, Meal 5 and Meal 6 until you name them. Lowering the number removes the last meals and their grams.
 - **Meal names** can be changed in the same form. Leave one blank to go back to its default name.
+- **Meal times** sit next to the names. Eat opens on the meal closest to the current time, so it switches halfway between two meals and leaves room to eat early or late. The default times are 08:00, 13:00, 19:00, 21:00, 22:00 and 23:00. Clear a time to go back to its default.
 - **Duplicate plan** copies the plan you are on, food groups and grams included, so you can vary one thing without rebuilding the rest.
-- Tap a plan to switch to it, or the pencil to rename it, edit its description, change the number of meals and their names, or delete it.
+- Tap a plan to switch to it, or the pencil to rename it, edit its description, change the number of meals, their names and times, or delete it.
 
 The first time you sign in, the plan you have been building locally is saved as your first meal plan.
 
@@ -85,7 +86,7 @@ As you edit grams, PrepMaster recalculates calories, carbs, fats, and protein in
 
 ### 3) Eat
 
-In the `Eat` tab, pick the meal you are about to eat to view a checklist with the amount for each food group. You can also use the substitutions button to swap out food groups. Use the adherence button to track how consistently you've been sticking to your meal plan.
+The `Eat` tab opens on the current meal, based on the times in your plan, and you can pick any other. It shows a checklist with the amount for each food group. You can also use the substitutions button to swap out food groups. Use the adherence button to track how consistently you've been sticking to your meal plan.
 
 ### 4) Shop
 

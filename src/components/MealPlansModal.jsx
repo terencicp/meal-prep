@@ -7,15 +7,21 @@ import {
   PLAN_DESCRIPTION_MAX_LENGTH,
   PLAN_NAME_MAX_LENGTH,
 } from "../data/constants";
-import { getMealLabel, getMealNames, getMealsLostByResize } from "../data/meals";
+import {
+  getMealLabel,
+  getMealNames,
+  getMealsLostByResize,
+  getMealTime,
+} from "../data/meals";
 
-// A null meal count or a missing label means "unchanged" from the plan the form
-// starts from.
+// A null meal count or a missing label or time means "unchanged" from the plan
+// the form starts from.
 const EMPTY_DRAFT = {
   name: "",
   description: "",
   mealCount: null,
   mealLabels: {},
+  mealTimes: {},
 };
 
 const inputClass =
@@ -119,6 +125,7 @@ export default function MealPlansModal({
             description: activePlan.description || "",
             mealCount: null,
             mealLabels: {},
+            mealTimes: {},
           }
         : EMPTY_DRAFT,
     );
@@ -134,6 +141,7 @@ export default function MealPlansModal({
       description: plan.description || "",
       mealCount: null,
       mealLabels: {},
+      mealTimes: {},
     });
     setMode("edit");
   };
@@ -151,6 +159,7 @@ export default function MealPlansModal({
       description: draft.description.trim(),
       mealCount,
       mealLabels: draft.mealLabels,
+      mealTimes: draft.mealTimes,
     };
 
     if (formMode === "edit") {
@@ -378,29 +387,55 @@ export default function MealPlansModal({
               </div>
 
               <fieldset>
-                <legend className={labelClass}>Meal names</legend>
-                <div className='grid grid-cols-2 sm:grid-cols-3 gap-2'>
+                <legend className={labelClass}>Meal names and times</legend>
+                <p
+                  id='meal-plan-times-hint'
+                  className='mb-2 text-xs md:text-sm font-bold text-black/70'
+                >
+                  Eat opens on the meal closest to the current time.
+                </p>
+                <div className='space-y-2'>
                   {MEAL_NAMES.slice(0, mealCount).map((mealName) => (
-                    <input
-                      key={mealName}
-                      value={
-                        draft.mealLabels[mealName] ??
-                        getMealLabel(baseMeals, mealName)
-                      }
-                      onChange={(event) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          mealLabels: {
-                            ...prev.mealLabels,
-                            [mealName]: event.target.value,
-                          },
-                        }))
-                      }
-                      aria-label={`Name of ${mealName}`}
-                      placeholder={mealName}
-                      maxLength={MEAL_LABEL_MAX_LENGTH}
-                      className={inputClass}
-                    />
+                    <div key={mealName} className='flex gap-2'>
+                      <input
+                        value={
+                          draft.mealLabels[mealName] ??
+                          getMealLabel(baseMeals, mealName)
+                        }
+                        onChange={(event) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            mealLabels: {
+                              ...prev.mealLabels,
+                              [mealName]: event.target.value,
+                            },
+                          }))
+                        }
+                        aria-label={`Name of ${mealName}`}
+                        placeholder={mealName}
+                        maxLength={MEAL_LABEL_MAX_LENGTH}
+                        className={`${inputClass} min-w-0 flex-1`}
+                      />
+                      <input
+                        type='time'
+                        value={
+                          draft.mealTimes[mealName] ??
+                          getMealTime(baseMeals, mealName)
+                        }
+                        onChange={(event) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            mealTimes: {
+                              ...prev.mealTimes,
+                              [mealName]: event.target.value,
+                            },
+                          }))
+                        }
+                        aria-label={`Time of ${mealName}`}
+                        aria-describedby='meal-plan-times-hint'
+                        className={`${inputClass} max-w-36 shrink-0`}
+                      />
+                    </div>
                   ))}
                 </div>
               </fieldset>

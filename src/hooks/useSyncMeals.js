@@ -45,7 +45,7 @@ import {
   queueDividerSave,
   restoreMealDividers,
 } from "../data/mealDividerSaves";
-import { haveSameMealNames, resizeMeals } from "../data/meals";
+import { haveSameMealDetails, resizeMeals } from "../data/meals";
 
 const EMPTY_MEALS = resizeMeals({}, DEFAULT_MEAL_COUNT);
 
@@ -791,6 +791,7 @@ export function useSyncMeals() {
     description,
     mealCount,
     mealLabels,
+    mealTimes,
     mode,
   } = {}) => {
     if (!db || !user?.uid) {
@@ -801,7 +802,12 @@ export function useSyncMeals() {
     const normalizedDescription = normalizePlanDescription(description);
     const source = buildPlanSource(mode);
     if (mealCount) {
-      source.meals = resizeMeals(source.meals, mealCount, mealLabels);
+      source.meals = resizeMeals(
+        source.meals,
+        mealCount,
+        mealLabels,
+        mealTimes,
+      );
     }
     const now = new Date();
     const totalKcal = calculatePlanCalories(
@@ -877,7 +883,7 @@ export function useSyncMeals() {
 
   const updateMealPlanDetails = async (
     planId,
-    { name, description, mealCount, mealLabels },
+    { name, description, mealCount, mealLabels, mealTimes },
   ) => {
     if (!db || !user?.uid) {
       return;
@@ -888,12 +894,14 @@ export function useSyncMeals() {
       description: normalizePlanDescription(description),
     };
 
-    // Meals are only rewritten when their number or names change, so renaming a
-    // plan never touches its grams.
+    // Meals are only rewritten when their number, names or times change, so
+    // renaming a plan never touches its grams.
     const plan = mealPlans.find(({ id }) => id === planId);
     const nextMeals =
-      plan && mealCount && resizeMeals(plan.meals, mealCount, mealLabels);
-    if (nextMeals && !haveSameMealNames(plan.meals, nextMeals)) {
+      plan &&
+      mealCount &&
+      resizeMeals(plan.meals, mealCount, mealLabels, mealTimes);
+    if (nextMeals && !haveSameMealDetails(plan.meals, nextMeals)) {
       nextDetails.meals = nextMeals;
       nextDetails.totalKcal = calculatePlanCalories(
         nextDetails.meals,

@@ -15,7 +15,7 @@ import {
   LOCAL_STORAGE_MEALS_KEY,
   LOCAL_STORAGE_SETTINGS_KEY,
 } from "./data/constants";
-import { getMealLabel, getMealNames } from "./data/meals";
+import { getMealAtTime, getMealLabel, getMealNames } from "./data/meals";
 import Header from "./components/Header";
 import EatTab from "./components/EatTab";
 import PlannerTab from "./components/PlannerTab";
@@ -26,18 +26,11 @@ import FoodGroupsModal from "./components/FoodGroupsModal";
 import SubstitutionsModal from "./components/SubstitutionsModal";
 import TrackerCalendarTab from "./components/TrackerCalendarTab";
 
-function getDefaultMealByLocalHour() {
-  const hour = new Date().getHours();
-
-  if (hour >= 12 && hour < 16) {
-    return "Lunch";
-  }
-
-  if (hour >= 16 && hour < 20) {
-    return "Dinner";
-  }
-
-  return "Breakfast";
+function getLocalTime() {
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  return `${hours}:${minutes}`;
 }
 
 function hasStoredPlannerData() {
@@ -294,12 +287,18 @@ export default function App() {
     trackerHistory,
   } = useSyncTracker();
   const initialPrepStateRef = useRef(loadPrepStateFromLocalStorage());
-  const [selectedMeal, setMealToEat] = useState(getDefaultMealByLocalHour);
-  // The plan may have fewer meals than the one selected; fall back to its last.
-  const mealNames = getMealNames(meals);
-  const mealToEat = mealNames.includes(selectedMeal)
-    ? selectedMeal
-    : mealNames[mealNames.length - 1];
+  // Only updated when the app opens or comes back into view, so the checklist
+  // never switches meals while someone is using it.
+  const [localTime, setLocalTime] = useState(getLocalTime);
+  const scheduledMeal = getMealAtTime(meals, localTime);
+  // A meal picked by hand holds until the schedule moves on to another meal.
+  const [pickedMeal, setPickedMeal] = useState(null);
+  const mealToEat =
+    pickedMeal?.scheduledMeal === scheduledMeal &&
+    getMealNames(meals).includes(pickedMeal.mealName)
+      ? pickedMeal.mealName
+      : scheduledMeal;
+  const setMealToEat = (mealName) => setPickedMeal({ mealName, scheduledMeal });
   const [checkedItemsByMeal, setCheckedItemsByMeal] = useState(
     initialPrepStateRef.current.checkedItemsByMeal,
   );
@@ -465,12 +464,18 @@ export default function App() {
   const clearDailyPrepState = useCallback(() => {
     setCheckedItemsByMeal({});
     setPrepSubstitutionsByMeal({});
+    setPickedMeal(null);
     setSelectedSubstitutionAnchors([]);
     setIsSubstitutionMode(false);
     closeSubstitutionModal();
   }, [closeSubstitutionModal]);
 
-  const resetDailyPrepStateIfNeeded = useCallback(() => {
+  const refreshPrepState = useCallback(() => {
+    // The rows selected for a substitution belong to the meal on screen.
+    if (!isSubstitutionMode) {
+      setLocalTime(getLocalTime());
+    }
+
     const todayKey = getLocalDateKey();
 
     setPrepStateDateKey((currentKey) => {
@@ -481,7 +486,7 @@ export default function App() {
       clearDailyPrepState();
       return todayKey;
     });
-  }, [clearDailyPrepState]);
+  }, [clearDailyPrepState, isSubstitutionMode]);
 
   useEffect(() => {
     let timeoutId;
@@ -493,19 +498,19 @@ export default function App() {
       const delayMs = Math.max(nextMidnight.getTime() - now.getTime(), 0) + 200;
 
       timeoutId = window.setTimeout(() => {
-        resetDailyPrepStateIfNeeded();
+        refreshPrepState();
         scheduleMidnightReset();
       }, delayMs);
     };
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
-        resetDailyPrepStateIfNeeded();
+        refreshPrepState();
       }
     };
 
     scheduleMidnightReset();
-    window.addEventListener("focus", resetDailyPrepStateIfNeeded);
+    window.addEventListener("focus", refreshPrepState);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
@@ -513,10 +518,10 @@ export default function App() {
         window.clearTimeout(timeoutId);
       }
 
-      window.removeEventListener("focus", resetDailyPrepStateIfNeeded);
+      window.removeEventListener("focus", refreshPrepState);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [resetDailyPrepStateIfNeeded]);
+  }, [refreshPrepState]);
 
   useEffect(() => {
     persistPrepStateToLocalStorage({
