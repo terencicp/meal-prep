@@ -29,14 +29,18 @@ export function useSyncTracker() {
   // These are consumed as effect dependencies, so their identity has to stay
   // stable: an unmemoized version re-triggers the effect that calls it, which
   // loops forever.
-  const syncTrackerToFirebase = useCallback(async (dateKey, summary) => {
-    // Update the local view first: setDoc only resolves once the server
-    // acknowledges the write, so awaiting it would leave the UI unresponsive
-    // whenever the device is offline.
+  const recordTrackerDay = useCallback((dateKey, summary) => {
     setTrackerHistory((prev) => ({
       ...prev,
       [dateKey]: summary,
     }));
+  }, []);
+
+  const syncTrackerToFirebase = useCallback(async (dateKey, summary) => {
+    // Update the local view first: setDoc only resolves once the server
+    // acknowledges the write, so awaiting it would leave the UI unresponsive
+    // whenever the device is offline.
+    recordTrackerDay(dateKey, summary);
 
     if (!db) {
       console.warn("[tracker] no db instance; skipping write for", dateKey);
@@ -72,7 +76,7 @@ export function useSyncTracker() {
       setTrackerSync((prev) => ({ ...prev, error }));
       return false;
     }
-  }, [ensureAuthReady]);
+  }, [ensureAuthReady, recordTrackerDay]);
 
   const clearTrackerDayInFirebase = useCallback(async (dateKey) => {
     setTrackerHistory((prev) => {
@@ -145,6 +149,7 @@ export function useSyncTracker() {
 
   return {
     syncTrackerToFirebase,
+    recordTrackerDay,
     clearTrackerDayInFirebase,
     loadTrackerHistory,
     trackerHistory,

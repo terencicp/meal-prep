@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { useSyncMeals } from "./hooks/useSyncMeals";
 import { useSyncTracker } from "./hooks/useSyncTracker";
+import { useDailyChecks } from "./hooks/useDailyChecks";
 import { useMealCalculations } from "./hooks/useMealCalculations";
 import { usePriceTracker } from "./hooks/usePriceTracker";
 import {
@@ -15,6 +16,8 @@ import {
   LOCAL_STORAGE_MEALS_KEY,
   LOCAL_STORAGE_SETTINGS_KEY,
 } from "./data/constants";
+import { summarizeChecks } from "./data/dailyChecks";
+import { getLocalDateKey } from "./data/dates";
 import { getMealAtTime, getMealLabel, getMealNames } from "./data/meals";
 import Header from "./components/Header";
 import EatTab from "./components/EatTab";
@@ -43,20 +46,6 @@ function hasStoredPlannerData() {
     console.error("Failed to read planner data from localStorage:", error);
     return false;
   }
-}
-
-function getLocalDateKey() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function normalizePrepStateObject(value) {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value
-    : {};
 }
 
 function normalizePrepSubstitutionsByMeal(value) {
@@ -108,7 +97,6 @@ function loadPrepStateFromLocalStorage() {
     if (!storedPrepState) {
       return {
         dateKey: todayKey,
-        checkedItemsByMeal: {},
         prepSubstitutionsByMeal: {},
       };
     }
@@ -117,16 +105,12 @@ function loadPrepStateFromLocalStorage() {
     if (!parsedPrepState || parsedPrepState.dateKey !== todayKey) {
       return {
         dateKey: todayKey,
-        checkedItemsByMeal: {},
         prepSubstitutionsByMeal: {},
       };
     }
 
     return {
       dateKey: todayKey,
-      checkedItemsByMeal: normalizePrepStateObject(
-        parsedPrepState.checkedItemsByMeal,
-      ),
       prepSubstitutionsByMeal: normalizePrepSubstitutionsByMeal(
         parsedPrepState.prepSubstitutionsByMeal,
       ),
@@ -135,7 +119,6 @@ function loadPrepStateFromLocalStorage() {
     console.error("Failed to load prep state from localStorage:", error);
     return {
       dateKey: todayKey,
-      checkedItemsByMeal: {},
       prepSubstitutionsByMeal: {},
     };
   }
@@ -143,7 +126,6 @@ function loadPrepStateFromLocalStorage() {
 
 function persistPrepStateToLocalStorage({
   dateKey,
-  checkedItemsByMeal,
   prepSubstitutionsByMeal,
 }) {
   try {
@@ -151,55 +133,12 @@ function persistPrepStateToLocalStorage({
       LOCAL_STORAGE_PREP_STATE_KEY,
       JSON.stringify({
         dateKey,
-        checkedItemsByMeal,
         prepSubstitutionsByMeal,
       }),
     );
   } catch (error) {
     console.error("Failed to save prep state to localStorage:", error);
   }
-}
-
-function calculateTrackerSummary(meals, checkedItemsByMeal, visibleFoodIds) {
-  let totalItems = 0;
-  let totalChecked = 0;
-  const byMeal = {};
-
-  Object.entries(meals).forEach(([mealName, foodItems]) => {
-    let mealTotal = 0;
-    let mealChecked = 0;
-
-    // Only visible food groups count, so grams left behind by a removed group
-    // can never hold adherence below 100%.
-    visibleFoodIds.forEach((foodId) => {
-      const amount = foodItems[foodId];
-      if (amount > 0) {
-        mealTotal += 1;
-        const checkedAmount = checkedItemsByMeal[mealName]?.[foodId];
-        if (checkedAmount) {
-          mealChecked += 1;
-        }
-      }
-    });
-
-    if (mealTotal > 0) {
-      byMeal[mealName] = {
-        checked: mealChecked,
-        total: mealTotal,
-        percentage: Math.round((mealChecked / mealTotal) * 100),
-      };
-      totalItems += mealTotal;
-      totalChecked += mealChecked;
-    }
-  });
-
-  return {
-    totalItems,
-    checkedItems: totalChecked,
-    completionPercentage:
-      totalItems > 0 ? Math.round((totalChecked / totalItems) * 100) : 0,
-    byMeal,
-  };
 }
 
 function calculateFullCompletionSummary(meals, visibleFoodIds) {
@@ -209,13 +148,13 @@ function calculateFullCompletionSummary(meals, visibleFoodIds) {
     const checked = {};
     visibleFoodIds.forEach((foodId) => {
       if (foodItems[foodId] > 0) {
-        checked[foodId] = foodItems[foodId];
+        checked[foodId] = true;
       }
     });
     allCheckedByMeal[mealName] = checked;
   });
 
-  return calculateTrackerSummary(meals, allCheckedByMeal, visibleFoodIds);
+  return summarizeChecks(meals, allCheckedByMeal, visibleFoodIds);
 }
 
 export default function App() {
@@ -282,6 +221,7 @@ export default function App() {
   } = useSyncMeals();
   const {
     syncTrackerToFirebase,
+    recordTrackerDay,
     clearTrackerDayInFirebase,
     loadTrackerHistory,
     trackerHistory,
@@ -299,9 +239,6 @@ export default function App() {
       ? pickedMeal.mealName
       : scheduledMeal;
   const setMealToEat = (mealName) => setPickedMeal({ mealName, scheduledMeal });
-  const [checkedItemsByMeal, setCheckedItemsByMeal] = useState(
-    initialPrepStateRef.current.checkedItemsByMeal,
-  );
   const [prepSubstitutionsByMeal, setPrepSubstitutionsByMeal] = useState(
     initialPrepStateRef.current.prepSubstitutionsByMeal,
   );
@@ -326,6 +263,14 @@ export default function App() {
     () => foodGroups.map((food) => food.id),
     [foodGroups],
   );
+  const { checkedItemsByMeal, setFoodsChecked } = useDailyChecks({
+    userId: user?.uid,
+    isReady: Boolean(activePlanId) && !isPlansLoading,
+    dateKey: prepStateDateKey,
+    meals,
+    visibleFoodIds,
+    onDaySaved: recordTrackerDay,
+  });
   const plannerTitle = !user
     ? "Daily totals"
     : activePlanId
@@ -402,14 +347,8 @@ export default function App() {
   }, [closeSubstitutionModal]);
 
   const currentPrepSummary = useMemo(() => {
-    return calculateTrackerSummary(meals, checkedItemsByMeal, visibleFoodIds);
+    return summarizeChecks(meals, checkedItemsByMeal, visibleFoodIds);
   }, [meals, checkedItemsByMeal, visibleFoodIds]);
-
-  useEffect(() => {
-    if (user) {
-      syncTrackerToFirebase(prepStateDateKey, currentPrepSummary);
-    }
-  }, [currentPrepSummary, prepStateDateKey, user, syncTrackerToFirebase]);
 
   useEffect(() => {
     if (user) {
@@ -462,7 +401,6 @@ export default function App() {
   );
 
   const clearDailyPrepState = useCallback(() => {
-    setCheckedItemsByMeal({});
     setPrepSubstitutionsByMeal({});
     setPickedMeal(null);
     setSelectedSubstitutionAnchors([]);
@@ -526,10 +464,9 @@ export default function App() {
   useEffect(() => {
     persistPrepStateToLocalStorage({
       dateKey: prepStateDateKey,
-      checkedItemsByMeal,
       prepSubstitutionsByMeal,
     });
-  }, [prepStateDateKey, checkedItemsByMeal, prepSubstitutionsByMeal]);
+  }, [prepStateDateKey, prepSubstitutionsByMeal]);
 
   // --- HANDLERS ---
   const handleGramsChange = (mealName, foodId, value) => {
@@ -546,25 +483,10 @@ export default function App() {
     });
   };
 
-  const setRowChecked = (mealName, sourceFoodIds, nextChecked) => {
-    setCheckedItemsByMeal((prev) => {
-      const prevMeal = prev[mealName] || {};
-      const nextMeal = { ...prevMeal };
-      sourceFoodIds.forEach((foodId) => {
-        if (nextChecked) {
-          nextMeal[foodId] = true;
-        } else {
-          delete nextMeal[foodId];
-        }
-      });
-      return { ...prev, [mealName]: nextMeal };
-    });
-  };
-
   const toggleCheckRow = (mealName, sourceFoodIds) => {
     const mealChecks = checkedItemsByMeal[mealName] || {};
     const allChecked = sourceFoodIds.every((id) => Boolean(mealChecks[id]));
-    setRowChecked(mealName, sourceFoodIds, !allChecked);
+    setFoodsChecked(mealName, sourceFoodIds, !allChecked);
   };
 
   const enterSubstitutionMode = () => {

@@ -88,6 +88,8 @@ As you edit grams, PrepMaster recalculates calories, carbs, fats, and protein in
 
 The `Eat` tab opens on the current meal, based on the times in your plan, and you can pick any other. It shows a checklist with the amount for each food group. You can also use the substitutions button to swap out food groups. Use the adherence button to track how consistently you've been sticking to your meal plan.
 
+When you are signed in, checked foods sync across your devices and start empty each day. They are saved in that day's `tracker` document along with its adherence. Checks made offline stay on the device, for up to a week, until they can be saved. Substitutions stay on the device where you made them.
+
 ### 4) Shop
 
 In the `Shop` tab, choose how many days you are shopping for to get a list of how much to buy per food group. The amounts are raw weights, so they are also what to cook: dry grains before they swell, vegetables before peel and trim come off. It also includes a price tracker to help you find the best deals by comparing the estimated total cost across different stores.
