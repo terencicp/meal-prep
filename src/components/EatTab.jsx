@@ -183,7 +183,7 @@ export default function EatTab({
                   )}
                   <div
                     onClick={() => handleRowClick(row)}
-                    className={`flex items-center justify-between px-4 ${index === 0 || startsNewGroup ? "pt-4" : "pt-1.5"} ${endsGroup ? "pb-4" : "pb-1.5"} transition-colors ${rowBg} ${
+                    className={`flex items-center justify-between px-4 ${index === 0 || startsNewGroup ? "pt-4.5" : "pt-2.5"} ${endsGroup ? "pb-4.5" : "pb-2.5"} transition-colors ${rowBg} ${
                       isCheckedDisabledForSub
                         ? "cursor-not-allowed"
                         : "cursor-pointer"

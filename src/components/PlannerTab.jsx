@@ -243,7 +243,7 @@ export default function PlannerTab({
                 </div>
               </div>
 
-              <div className='px-4 py-3'>
+              <div className='px-4 py-2'>
                 {foodGroups.map((food, index) => {
                   const grams = meals[meal]?.[food.id] || "";
                   const isActive = grams > 0;
@@ -252,7 +252,7 @@ export default function PlannerTab({
                   return (
                     <React.Fragment key={food.id}>
                       {index > 0 && (
-                        <div className={`relative -mx-4 ${hasDivider ? "h-7" : "h-2"}`}>
+                        <div className={`relative -mx-4 ${hasDivider ? "h-5" : "h-1.5"}`}>
                           {hasDivider && (
                             <div role='separator' aria-label='Plate group divider' className='absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-4 border-black' />
                           )}
@@ -291,7 +291,7 @@ export default function PlannerTab({
                             onFocus={handleSelectInputContent}
                             onClick={handleSelectInputContent}
                             placeholder='0'
-                            className='w-full text-right pr-6 pl-2 py-1 border-[3px] border-black bg-white text-base md:text-lg font-bold text-black placeholder:text-black focus:outline-none focus:bg-[#FFD600] focus:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none'
+                            className='w-full text-right pr-6 pl-2 py-0.5 border-[3px] border-black bg-white text-base md:text-lg font-bold text-black placeholder:text-black focus:outline-none focus:bg-[#FFD600] focus:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none'
                           />
                           <span className='absolute right-2 text-sm md:text-base text-black pointer-events-none font-bold'>
                             g
