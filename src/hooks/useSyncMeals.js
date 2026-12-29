@@ -36,6 +36,7 @@ import {
   removeFoodGroupFromMeals,
   resolveAllFoodGroups,
   resolveVisibleFoodGroups,
+  updateFoodGroupInCatalog,
 } from "../data/foodGroups";
 
 import { normalizeMealDividers } from "../data/mealDividers";
@@ -694,17 +695,12 @@ export function useSyncMeals() {
   };
 
   const updateFoodGroup = (id, draft) => {
-    const catalog = foodGroupCatalogRef.current;
-
-    applyFoodGroupCatalog({
-      ...catalog,
-      custom: catalog.custom.map((food) =>
-        food.id === id ? { ...food, ...draft, id } : food,
-      ),
-    });
+    applyFoodGroupCatalog(
+      updateFoodGroupInCatalog(foodGroupCatalogRef.current, id, draft),
+    );
   };
 
-  // Predefined groups have no entry to drop, so deleting one is recorded as a
+  // Predefined groups come from the code, so deleting one is recorded as a
   // removal on this plan's catalog. A brand new plan starts without it and
   // therefore gets the full predefined list back.
   const deleteFoodGroup = (id) => {

@@ -1,10 +1,13 @@
 // Resolves the user's food group catalog: the predefined groups plus any custom
-// ones, minus the hidden ones, in the user's chosen order.
-import { FOOD_GROUPS } from "./constants";
+// ones, minus the hidden ones, in the user's chosen order. An edited predefined
+// group is stored among the custom ones under its own id, which replaces the
+// shipped values.
+import { FOOD_GROUPS } from "./constants.js";
 
 export const PREDEFINED_FOOD_GROUPS = FOOD_GROUPS;
 
 const PREDEFINED_IDS = FOOD_GROUPS.map((food) => food.id);
+const PREDEFINED_ID_SET = new Set(PREDEFINED_IDS);
 
 // Shopping amounts for these are counted in units instead of weight.
 export const UNIT_WEIGHTS_BY_ID = { eggs: 50, yogurt: 120 };
@@ -17,6 +20,8 @@ export const EMPTY_FOOD_GROUP_CATALOG = {
 };
 
 export const CUSTOM_FOOD_GROUP_ID_PREFIX = "custom_";
+// Counts custom groups and edited predefined ones, which share a stored list.
+// The Firestore rules enforce the same limit.
 export const MAX_CUSTOM_FOOD_GROUPS = 30;
 export const FOOD_GROUP_NAME_MAX_LENGTH = 40;
 export const FOOD_GROUP_DESCRIPTION_MAX_LENGTH = 120;
@@ -72,7 +77,7 @@ export function createCustomFoodGroupId(name, takenIds) {
   return candidate;
 }
 
-function normalizeCustomFoodGroup(raw, takenIds) {
+function normalizeCustomFoodGroup(raw, takenIds, editableIds) {
   if (!raw || typeof raw !== "object") {
     return null;
   }
@@ -87,8 +92,9 @@ function normalizeCustomFoodGroup(raw, takenIds) {
 
   const hasUsableId =
     typeof raw.id === "string" &&
-    raw.id.startsWith(CUSTOM_FOOD_GROUP_ID_PREFIX) &&
-    !takenIds.has(raw.id);
+    (editableIds.has(raw.id) ||
+      (raw.id.startsWith(CUSTOM_FOOD_GROUP_ID_PREFIX) &&
+        !takenIds.has(raw.id)));
 
   return {
     id: hasUsableId ? raw.id : createCustomFoodGroupId(name, takenIds),
@@ -123,16 +129,28 @@ export function normalizeFoodGroupCatalog(raw) {
   );
   const removedIds = new Set(removed);
 
+  // Predefined groups that can still take one stored edit each.
+  const editableIds = new Set(
+    PREDEFINED_IDS.filter((id) => !removedIds.has(id)),
+  );
+
   (Array.isArray(source.custom) ? source.custom : []).forEach((entry) => {
     if (custom.length >= MAX_CUSTOM_FOOD_GROUPS) {
       return;
     }
 
-    const normalized = normalizeCustomFoodGroup(entry, takenIds);
+    // A leftover or repeated edit of a predefined group is dropped, so it never
+    // turns into a separate custom group.
+    if (PREDEFINED_ID_SET.has(entry?.id) && !editableIds.has(entry.id)) {
+      return;
+    }
+
+    const normalized = normalizeCustomFoodGroup(entry, takenIds, editableIds);
     if (!normalized) {
       return;
     }
 
+    editableIds.delete(normalized.id);
     takenIds.add(normalized.id);
     custom.push(normalized);
   });
@@ -147,26 +165,52 @@ export function normalizeFoodGroupCatalog(raw) {
   };
 }
 
+// Saves an edit to any group. The first edit of a predefined group adds its
+// entry, unless the stored list is full.
+export function updateFoodGroupInCatalog(catalog, id, values) {
+  if (catalog.custom.some((food) => food.id === id)) {
+    return {
+      ...catalog,
+      custom: catalog.custom.map((food) =>
+        food.id === id ? { ...food, ...values, id } : food,
+      ),
+    };
+  }
+
+  if (
+    !PREDEFINED_ID_SET.has(id) ||
+    catalog.custom.length >= MAX_CUSTOM_FOOD_GROUPS
+  ) {
+    return catalog;
+  }
+
+  return { ...catalog, custom: [...catalog.custom, { ...values, id }] };
+}
+
 export function resolveAllFoodGroups(catalogInput) {
   const catalog = normalizeFoodGroupCatalog(catalogInput);
   const hiddenIds = new Set(catalog.hidden);
 
-  const decorate = (food, isCustom) => ({
+  const decorate = (food, isStored) => ({
     ...food,
     description: typeof food.description === "string" ? food.description : "",
     waste: typeof food.waste === "number" ? food.waste : 1,
     substitutable: food.substitutable !== false,
-    isCustom,
+    isStored,
     isHidden: hiddenIds.has(food.id),
   });
 
   const removedIds = new Set(catalog.removed);
+  const storedById = new Map(catalog.custom.map((food) => [food.id, food]));
 
   const all = [
     ...PREDEFINED_FOOD_GROUPS.filter((food) => !removedIds.has(food.id)).map(
-      (food) => decorate(food, false),
+      (food) =>
+        decorate({ ...food, ...storedById.get(food.id) }, storedById.has(food.id)),
     ),
-    ...catalog.custom.map((food) => decorate(food, true)),
+    ...catalog.custom
+      .filter((food) => !PREDEFINED_ID_SET.has(food.id))
+      .map((food) => decorate(food, true)),
   ];
 
   const byId = new Map(all.map((food) => [food.id, food]));

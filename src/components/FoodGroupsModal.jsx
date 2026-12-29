@@ -59,7 +59,9 @@ export default function FoodGroupsModal({
   }
 
   const visibleCount = allFoodGroups.filter((food) => !food.isHidden).length;
-  const customCount = allFoodGroups.filter((food) => food.isCustom).length;
+  const isStorageFull =
+    allFoodGroups.filter((food) => food.isStored).length >=
+    MAX_CUSTOM_FOOD_GROUPS;
   const isLastGroup = allFoodGroups.length <= 1;
   const validation = validateFoodGroupDraft(draft, {
     allFoodGroups,
@@ -195,7 +197,7 @@ export default function FoodGroupsModal({
                     key={food.id}
                     className={`border-4 border-black bg-white p-3 ${food.isHidden ? "opacity-60" : ""}`}
                   >
-                    <div className='flex items-start justify-between gap-3'>
+                    <div className='flex flex-col sm:flex-row sm:items-start justify-between gap-3'>
                       <div className='min-w-0'>
                         <span className='block text-base md:text-lg font-black uppercase tracking-wide text-black truncate'>
                           {food.name}
@@ -230,16 +232,20 @@ export default function FoodGroupsModal({
                           <ChevronDown className='w-5 h-5' />
                         </button>
 
-                        {food.isCustom && (
-                          <button
-                            type='button'
-                            onClick={() => openEditForm(food)}
-                            className={iconButtonClass}
-                            aria-label={`Edit ${food.name}`}
-                          >
-                            <Pencil className='w-5 h-5' />
-                          </button>
-                        )}
+                        <button
+                          type='button'
+                          onClick={() => openEditForm(food)}
+                          disabled={!food.isStored && isStorageFull}
+                          title={
+                            !food.isStored && isStorageFull
+                              ? "Delete a custom food group to edit this one"
+                              : undefined
+                          }
+                          className={iconButtonClass}
+                          aria-label={`Edit ${food.name}`}
+                        >
+                          <Pencil className='w-5 h-5' />
+                        </button>
 
                         <button
                           type='button'
@@ -318,7 +324,7 @@ export default function FoodGroupsModal({
                 <button
                   type='button'
                   onClick={openAddForm}
-                  disabled={customCount >= MAX_CUSTOM_FOOD_GROUPS}
+                  disabled={isStorageFull}
                   className='inline-flex items-center gap-2 px-5 py-2.5 border-4 border-black bg-black text-white text-sm font-black uppercase tracking-wide transition-transform hover:translate-x-px hover:translate-y-px disabled:opacity-60 disabled:cursor-not-allowed'
                 >
                   <Plus className='w-5 h-5' />
@@ -331,7 +337,9 @@ export default function FoodGroupsModal({
 
         {isFormOpen && (
           <div className='px-4 py-4 sm:px-6 sm:py-5 bg-white'>
-            <form className='space-y-3' onSubmit={handleSubmit}>
+            {/* validateFoodGroupDraft checks the values. The browser's own check
+                would reject ones that don't fit the input steps, like 1.75. */}
+            <form className='space-y-3' onSubmit={handleSubmit} noValidate>
               {renderField("name", "Name", {
                 placeholder: "Tofu",
                 maxLength: FOOD_GROUP_NAME_MAX_LENGTH,

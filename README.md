@@ -48,7 +48,8 @@ Use the same project ID as `VITE_FIREBASE_PROJECT_ID`. Updating or deploying the
 
 The `Food groups` button at the bottom of the `Meals` tab opens a modal where you can:
 
-- **Add custom food groups** with a name, description, and calories, carbs, fats and protein per 100 g, plus an optional prep-loss multiplier (how much extra to buy to cover peel and trim — 1 means no loss). Custom groups can be edited or deleted later.
+- **Add custom food groups** with a name, description, and calories, carbs, fats and protein per 100 g, plus an optional prep-loss multiplier (how much extra to buy to cover peel and trim — 1 means no loss).
+- **Edit or delete any group**, predefined or custom. Changes to a predefined group apply only to the plan you are on, and a new plan starts with the original values.
 - **Hide any group** you are not using right now, predefined or custom, and show it again at any time.
 - **Reorder every group** with the up and down arrows. The order applies to the planner, the eating checklist, and the shopping list.
 
