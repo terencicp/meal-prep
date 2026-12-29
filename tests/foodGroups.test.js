@@ -69,3 +69,21 @@ test("a full list still accepts edits of stored groups only", () => {
     "Rice",
   );
 });
+
+test("foods are on the shopping list unless switched off", () => {
+  const off = updateFoodGroupInCatalog(EMPTY_FOOD_GROUP_CATALOG, "nuts", {
+    ...values,
+    shoppable: false,
+  });
+  const stored = normalizeFoodGroupCatalog(JSON.parse(JSON.stringify(off)));
+
+  assert.deepEqual(
+    resolveAllFoodGroups(stored)
+      .filter((food) => !food.shoppable)
+      .map((food) => food.id),
+    ["nuts"],
+  );
+  // Groups saved before the setting existed have no value for it.
+  const older = normalizeFoodGroupCatalog({ custom: [{ ...values, id: "custom_a" }] });
+  assert.equal(older.custom[0].shoppable, true);
+});

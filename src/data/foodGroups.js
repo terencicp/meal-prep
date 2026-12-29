@@ -114,6 +114,7 @@ function normalizeCustomFoodGroup(raw, takenIds, editableIds) {
       1,
     ),
     substitutable: raw.substitutable !== false,
+    shoppable: raw.shoppable !== false,
   };
 }
 
@@ -196,6 +197,7 @@ export function resolveAllFoodGroups(catalogInput) {
     description: typeof food.description === "string" ? food.description : "",
     waste: typeof food.waste === "number" ? food.waste : 1,
     substitutable: food.substitutable !== false,
+    shoppable: food.shoppable !== false,
     isStored,
     isHidden: hiddenIds.has(food.id),
   });
@@ -493,6 +495,7 @@ export function validateFoodGroupDraft(draft, { allFoodGroups, editingId }) {
       protein,
       waste,
       substitutable: draft.substitutable !== false,
+      shoppable: draft.shoppable !== false,
     },
   };
 }

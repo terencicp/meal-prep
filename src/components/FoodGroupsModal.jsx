@@ -25,6 +25,7 @@ const EMPTY_DRAFT = {
   protein: "",
   waste: "1",
   substitutable: true,
+  shoppable: true,
 };
 
 const inputClass =
@@ -101,6 +102,7 @@ export default function FoodGroupsModal({
       protein: String(food.protein),
       waste: String(food.waste),
       substitutable: food.substitutable,
+      shoppable: food.shoppable,
     });
     setShowErrors(false);
     setIsFormOpen(true);
@@ -153,6 +155,25 @@ export default function FoodGroupsModal({
           </p>
         )
       )}
+    </div>
+  );
+
+  const renderToggle = (field, label) => (
+    <div>
+      <label className={labelClass} htmlFor={`food-group-${field}`}>
+        {label}
+      </label>
+      <label className='flex items-center h-12 md:h-13 px-3 border-4 border-black bg-white cursor-pointer has-[:focus-visible]:bg-[#FFD600]'>
+        <input
+          id={`food-group-${field}`}
+          type='checkbox'
+          checked={draft[field]}
+          onChange={(event) =>
+            setDraft((prev) => ({ ...prev, [field]: event.target.checked }))
+          }
+          className='w-6 h-6 accent-black cursor-pointer'
+        />
+      </label>
     </div>
   );
 
@@ -376,43 +397,20 @@ export default function FoodGroupsModal({
                 })}
               </div>
 
-              <div>
-                {/* Bottom-aligned so the boxes stay level when the multiplier
-                    label wraps on narrow screens. */}
-                <div className='grid grid-cols-2 items-end gap-3'>
+              <div className='grid grid-cols-2 sm:grid-cols-3 gap-3'>
+                <div className='col-span-2 sm:col-span-1'>
                   {renderField("waste", "Prep loss multiplier", {
                     type: "number",
                     step: "0.1",
                     min: "0.1",
                     placeholder: "1",
                   })}
-
-                  <div>
-                    <label
-                      className={labelClass}
-                      htmlFor='food-group-substitutable'
-                    >
-                      Can substitute
-                    </label>
-                    <label className='flex items-center h-12 md:h-13 px-3 border-4 border-black bg-white cursor-pointer has-[:focus-visible]:bg-[#FFD600]'>
-                      <input
-                        id='food-group-substitutable'
-                        type='checkbox'
-                        checked={draft.substitutable}
-                        onChange={(event) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            substitutable: event.target.checked,
-                          }))
-                        }
-                        className='w-6 h-6 accent-black cursor-pointer'
-                      />
-                    </label>
-                  </div>
+                  <p className='mt-1 text-xs font-bold text-black/60'>
+                    Shopping multiplier to cover waste (1 = no loss)
+                  </p>
                 </div>
-                <p className='mt-1 text-xs font-bold text-black/60'>
-                  Shopping multiplier to cover waste (1 = no loss)
-                </p>
+                {renderToggle("substitutable", "Can substitute")}
+                {renderToggle("shoppable", "Shopping list")}
               </div>
 
               <div className='flex gap-2.5'>

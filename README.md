@@ -50,6 +50,7 @@ The `Food groups` button at the bottom of the `Meals` tab opens a modal where yo
 
 - **Add custom food groups** with a name, description, and calories, carbs, fats and protein per 100 g, plus an optional prep-loss multiplier (how much extra to buy to cover peel and trim — 1 means no loss).
 - **Edit or delete any group**, predefined or custom. Changes to a predefined group apply only to the plan you are on, and a new plan starts with the original values.
+- **Leave a group off the shopping list** by switching off `Shopping list` in its form, for foods you don't buy every week. It stays in your meals and calories, but not in the `Shop` tab or its price estimate.
 - **Hide any group** you are not using right now, predefined or custom, and show it again at any time.
 - **Reorder every group** with the up and down arrows. The order applies to the planner, the eating checklist, and the shopping list.
 

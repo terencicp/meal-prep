@@ -61,12 +61,15 @@ export function useMealCalculations({
       .filter((item) => item.dailyGrams > 0);
   }, [meals, foodGroups]);
 
+  // Foods bought too rarely for the weekly shop can be left out of the list.
   const shoppingList = useMemo(() => {
-    return dailyFoodTotals.map((food) => ({
-      ...food,
-      finalAmountKg: (food.dailyRawGrams * prepDays) / 1000,
-      hasWasteMultiplier: food.waste > 1.0,
-    }));
+    return dailyFoodTotals
+      .filter((food) => food.shoppable)
+      .map((food) => ({
+        ...food,
+        finalAmountKg: (food.dailyRawGrams * prepDays) / 1000,
+        hasWasteMultiplier: food.waste > 1.0,
+      }));
   }, [dailyFoodTotals, prepDays]);
 
   const macroKcalTotal =

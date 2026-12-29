@@ -63,7 +63,7 @@ export default function ShoppingTab({
             <div className='px-6 py-10 text-center text-black'>
               <ShoppingCart className='w-12 h-12 mx-auto mb-3 text-black' />
               <p className='font-bold uppercase tracking-wide text-sm'>
-                Your meal planner is empty.
+                Nothing to shop for in this plan.
               </p>
               <button
                 onClick={() => setActiveTab("planner")}
