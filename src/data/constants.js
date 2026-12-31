@@ -164,6 +164,7 @@ export const PLAN_DESCRIPTION_MAX_LENGTH = 140;
 
 export const DEFAULT_PREP_DAYS = 4;
 export const DEFAULT_CALORIE_GOAL = 2000;
+export const CALORIE_GOAL_TOLERANCE_KCAL = 30;
 
 export const INITIAL_MEALS = {
   Breakfast: { seeds: 70, veggies: 300, fruit: 70, nuts: 30, meat: 50 },

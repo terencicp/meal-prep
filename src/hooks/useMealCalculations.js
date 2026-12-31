@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { CALORIE_GOAL_TOLERANCE_KCAL } from "../data/constants";
 import { getMealNames } from "../data/meals";
 
 export function useMealCalculations({
@@ -84,8 +85,7 @@ export function useMealCalculations({
   const kcalPct = Math.min((dailyTotals.kCal / calorieGoal) * 100, 100);
   const kcalDiff = dailyTotals.kCal - calorieGoal;
   const absKcalDiff = Math.abs(Math.round(kcalDiff));
-  const tolerance = calorieGoal * 0.1;
-  const isOutsideTolerance = absKcalDiff > tolerance;
+  const isOutsideTolerance = absKcalDiff > CALORIE_GOAL_TOLERANCE_KCAL;
 
   return {
     mealTotals,

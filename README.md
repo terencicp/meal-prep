@@ -73,7 +73,7 @@ The first time you sign in, the plan you have been building locally is saved as 
 
 ### 1) Set calorie goal
 
-Start in the `Meals` tab by setting your daily calorie goal, which helps you quickly see whether your planned meals are close to your goal.
+Start in the `Meals` tab by setting your daily calorie goal, which helps you quickly see whether your planned meals are close to your goal. The bar is black when your meals are within 30 kcal of the goal, and yellow when they are further away.
 
 ### 2) Plan meals
 
